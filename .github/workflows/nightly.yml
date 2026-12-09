@@ -5,6 +5,12 @@ on:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      runner:
+        description: GitHub-hosted runner label (macOS arm64 capacity is flaky, Intel avoids it)
+        required: false
+        default: macos-15-intel
+        type: string
 
 permissions:
   contents: write
@@ -22,7 +28,7 @@ env:
 jobs:
   build-and-release:
     name: Build and publish TrollStore IPA
-    runs-on: macos-15
+    runs-on: ${{ github.event.inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 90
 
     steps:
