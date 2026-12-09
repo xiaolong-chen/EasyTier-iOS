@@ -20,12 +20,22 @@ struct WebManagementEditView: View {
         Form {
             Section {
                 LabeledContent("web_management.server.placeholder") {
-                    TextField(
-                        "tcp://et-web.console.easytier.net:22020/your_token",
-                        text: $server,
-                        prompt: Text("tcp://localhost:22020/your_token"),
-                        axis: .vertical
-                    )
+                    Group {
+                        if #available(iOS 16.0, macOS 13.0, *) {
+                            TextField(
+                                "tcp://et-web.console.easytier.net:22020/your_token",
+                                text: $server,
+                                prompt: Text("tcp://localhost:22020/your_token"),
+                                axis: .vertical
+                            )
+                        } else {
+                            TextField(
+                                "tcp://et-web.console.easytier.net:22020/your_token",
+                                text: $server,
+                                prompt: Text("tcp://localhost:22020/your_token")
+                            )
+                        }
+                    }
                     .labelsHidden()
                     .multilineTextAlignment(.trailing)
                     .adaptiveNoTextInputAutocapitalization()
@@ -48,14 +58,14 @@ struct WebManagementEditView: View {
                 Text("web_management.secure_mode_help")
             }
             Section("web_management.machine_id") {
-                LabeledContent {
+                HStack {
+                    Text(machineID).font(.system(.caption, design: .monospaced))
+                        .textSelection(.enabled)
+                    Spacer(minLength: 8)
                     Button(action: copyMachineID) {
                         Image(systemName: "doc.on.doc")
                     }
                     .help("web_management.machine_id.copy")
-                } label: {
-                    Text(machineID).font(.system(.caption, design: .monospaced))
-                        .textSelection(.enabled)
                 }
                 Button("web_management.machine_id.reset", role: .destructive) {
                     showResetMachineIDAlert = true

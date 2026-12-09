@@ -299,7 +299,7 @@ struct SettingsView<Manager: NetworkExtensionManagerProtocol>: View {
                 Link("about.privacy_policy", destination: URL(string: "https://easytier.cn/guide/privacy.html")!)
                 
 #if os(iOS)
-                NavigationLink("about.license", value: SettingsPane.license)
+                CompatPaneLink("about.license", value: SettingsPane.license, selection: $selectedPane)
 #else
                 NavigationLink("about.license") {
                     openSourceLicenseView

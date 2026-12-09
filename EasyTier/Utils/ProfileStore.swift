@@ -377,11 +377,6 @@ final class ProfileSession: ObservableObject, Equatable {
         registerConflictObserver()
     }
 
-    @MainActor
-    deinit {
-        unregisterConflictObserver()
-    }
-
     func save() async throws {
         try await queue.enqueue {
             if ProfileStore.hasUnresolvedConflict(at: self.fileURL) {
@@ -697,7 +692,7 @@ enum ProfileStore {
             throw error
         }
 
-        return ProfileSession(name: configName, fileURL: fileURL, document: document)
+        return await ProfileSession(name: configName, fileURL: fileURL, document: document)
     }
 
     static func resolveConflictUseLocal(at url: URL) throws {

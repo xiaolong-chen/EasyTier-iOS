@@ -30,11 +30,11 @@ struct NetworkEditView: View {
 #if os(iOS)
             List(selection: $selectedPane) {
                 basicSettings
-                NavigationLink("advanced_settings", value: EditPane.advanced)
-                NavigationLink("dns_settings", value: EditPane.dns)
-                NavigationLink("route_settings", value: EditPane.route)
-                NavigationLink("port_forwards", value: EditPane.portForwards)
-                NavigationLink("acl.title", value: EditPane.acl)
+                CompatPaneLink("advanced_settings", value: EditPane.advanced, selection: $selectedPane)
+                CompatPaneLink("dns_settings", value: EditPane.dns, selection: $selectedPane)
+                CompatPaneLink("route_settings", value: EditPane.route, selection: $selectedPane)
+                CompatPaneLink("port_forwards", value: EditPane.portForwards, selection: $selectedPane)
+                CompatPaneLink("acl.title", value: EditPane.acl, selection: $selectedPane)
             }
             .adaptiveScrollDismissesKeyboardImmediately()
 #else
@@ -234,15 +234,28 @@ struct NetworkEditView: View {
                 )
                 if profile.enableSecureMode {
                     LabeledContent("local_private_key") {
-                        TextField(
-                            "common_text.empty",
-                            text: Binding(
-                                get: { profile.secureModeLocalPrivateKey },
-                                set: { profile.updateSecureModePrivateKey($0) }
-                            ),
-                            prompt: Text("common_text.empty"),
-                            axis: .vertical
-                        )
+                        Group {
+                            if #available(iOS 16.0, macOS 13.0, *) {
+                                TextField(
+                                    "common_text.empty",
+                                    text: Binding(
+                                        get: { profile.secureModeLocalPrivateKey },
+                                        set: { profile.updateSecureModePrivateKey($0) }
+                                    ),
+                                    prompt: Text("common_text.empty"),
+                                    axis: .vertical
+                                )
+                            } else {
+                                TextField(
+                                    "common_text.empty",
+                                    text: Binding(
+                                        get: { profile.secureModeLocalPrivateKey },
+                                        set: { profile.updateSecureModePrivateKey($0) }
+                                    ),
+                                    prompt: Text("common_text.empty")
+                                )
+                            }
+                        }
                         .labelsHidden()
                         .font(.body.monospaced())
                         .adaptiveNoTextInputAutocapitalization()
@@ -663,15 +676,26 @@ struct PeerPublicKeyEditor: View {
                 }
 
                 Section {
-                    TextField(
-                        "peer_public_key",
-                        text: $publicKey,
-                        prompt: Text("peer_public_key"),
-                        axis: .vertical
-                    )
+                    Group {
+                        if #available(iOS 16.0, macOS 13.0, *) {
+                            TextField(
+                                "peer_public_key",
+                                text: $publicKey,
+                                prompt: Text("peer_public_key"),
+                                axis: .vertical
+                            )
+                            .lineLimit(2...4)
+                        } else {
+                            TextField(
+                                "peer_public_key",
+                                text: $publicKey,
+                                prompt: Text("peer_public_key")
+                            )
+                            .lineLimit(4)
+                        }
+                    }
                     .labelsHidden()
                     .font(.body.monospaced())
-                    .lineLimit(2...4)
                     .adaptiveNoTextInputAutocapitalization()
                     .autocorrectionDisabled()
 

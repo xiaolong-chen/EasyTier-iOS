@@ -540,8 +540,10 @@ struct DashboardView<Manager: NetworkExtensionManagerProtocol>: View {
                 .navigationTitle(connectionMode == .web ? String(localized: "web_management.title") : (selectedSession.session?.name ?? String(localized: "select_network")))
             .toolbar {
                 ToolbarItem(placement: ToolbarLeading) {
-                    Button("select_network", systemImage: "chevron.up.chevron.down") {
+                    Button {
                         showManageSheet = true
+                    } label: {
+                        Label("select_network", systemImage: "chevron.up.chevron.down")
                     }
                     .disabled(isPending || isConnected)
                 }
@@ -617,7 +619,7 @@ struct DashboardView<Manager: NetworkExtensionManagerProtocol>: View {
             }
             while !Task.isCancelled {
                 refreshWebStatus()
-                try? await Task.sleep(for: .seconds(2))
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
             }
         }
         .onChange(of: scenePhase) { newPhase in

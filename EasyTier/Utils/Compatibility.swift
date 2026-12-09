@@ -160,6 +160,32 @@ extension LabeledContent where Content == Text {
     }
 }
 
+/// `NavigationLink(value:)` is iOS 16+. On iOS 15 the pane is selected directly
+/// so that `AdaptiveNavigation` can present its detail column as a sheet.
+struct CompatPaneLink<Value: Hashable>: View {
+    private let title: LocalizedStringKey
+    private let value: Value
+    @Binding private var selection: Value?
+
+    init(_ title: LocalizedStringKey, value: Value, selection: Binding<Value?>) {
+        self.title = title
+        self.value = value
+        self._selection = selection
+    }
+
+    var body: some View {
+        if #available(iOS 16.0, macOS 13.0, *) {
+            NavigationLink(title, value: value)
+        } else {
+            Button {
+                selection = value
+            } label: {
+                Text(title)
+            }
+        }
+    }
+}
+
 extension View {
     @ViewBuilder
     func adaptiveGroupedFormStyle() -> some View {

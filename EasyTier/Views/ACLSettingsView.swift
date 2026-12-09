@@ -62,11 +62,11 @@ struct ACLSettingsView: View {
                     NavigationLink {
                         ACLGroupEditorView(acl: aclBinding)
                     } label: {
-                        LabeledContent {
+                        HStack {
+                            Label("acl.groups", systemImage: "person.3")
+                            Spacer(minLength: 8)
                             Text("\(groupNames.count)")
                                 .foregroundStyle(.secondary)
-                        } label: {
-                            Label("acl.groups", systemImage: "person.3")
                         }
                     }
                 } footer: {
@@ -203,8 +203,13 @@ private struct ACLChainEditorView: View {
             }
 
             Section("acl.chain_description") {
-                TextField("acl.chain_description_placeholder", text: $chain.description, axis: .vertical)
-                    .lineLimit(2...4)
+                if #available(iOS 16.0, macOS 13.0, *) {
+                    TextField("acl.chain_description_placeholder", text: $chain.description, axis: .vertical)
+                        .lineLimit(2...4)
+                } else {
+                    TextField("acl.chain_description_placeholder", text: $chain.description)
+                        .lineLimit(4)
+                }
             }
 
             Section {
@@ -351,8 +356,13 @@ private struct ACLRuleEditorView: View {
             }
 
             Section("acl.rule_description") {
-                TextField("acl.rule_description_placeholder", text: $rule.description, axis: .vertical)
-                    .lineLimit(2...4)
+                if #available(iOS 16.0, macOS 13.0, *) {
+                    TextField("acl.rule_description_placeholder", text: $rule.description, axis: .vertical)
+                        .lineLimit(2...4)
+                } else {
+                    TextField("acl.rule_description_placeholder", text: $rule.description)
+                        .lineLimit(4)
+                }
             }
 
             ACLStringListEditor(
