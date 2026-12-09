@@ -75,8 +75,8 @@ struct ACLSettingsView: View {
             }
         }
         .navigationTitle("acl.title")
-        .scrollDismissesKeyboard(.immediately)
-        .formStyle(.grouped)
+        .adaptiveScrollDismissesKeyboardImmediately()
+        .adaptiveGroupedFormStyle()
         .confirmationDialog(
             "acl.disable_confirmation",
             isPresented: $showDisableConfirmation,
@@ -237,8 +237,8 @@ private struct ACLChainEditorView: View {
             }
         }
         .navigationTitle(chain.name.isEmpty ? "ACL Chain" : chain.name)
-        .scrollDismissesKeyboard(.immediately)
-        .formStyle(.grouped)
+        .adaptiveScrollDismissesKeyboardImmediately()
+        .adaptiveGroupedFormStyle()
         .listEditingToolbar(isVisible: !chain.rules.isEmpty)
     }
 
@@ -422,8 +422,8 @@ private struct ACLRuleEditorView: View {
             }
         }
         .navigationTitle(rule.name.isEmpty ? String(localized: "acl.edit_rule") : rule.name)
-        .scrollDismissesKeyboard(.immediately)
-        .formStyle(.grouped)
+        .adaptiveScrollDismissesKeyboardImmediately()
+        .adaptiveGroupedFormStyle()
         .onChange(of: rule.rateLimit) { newValue in
             if newValue > 0 && rule.burstLimit == 0 {
                 rule.burstLimit = max(1, newValue)
@@ -579,11 +579,11 @@ private struct ACLGroupEditorView: View {
             }
         }
         .navigationTitle("acl.groups")
-        .scrollDismissesKeyboard(.immediately)
-        .formStyle(.grouped)
+        .adaptiveScrollDismissesKeyboardImmediately()
+        .adaptiveGroupedFormStyle()
         .listEditingToolbar(isVisible: !acl.aclV1.group.declares.isEmpty)
         .sheet(item: $editingGroup) { context in
-            NavigationStack {
+            CompatNavigationStack {
                 ACLGroupIdentityEditorView(
                     identity: context.identity,
                     existingNames: existingNames(excluding: context.index)
@@ -731,7 +731,7 @@ private struct ACLGroupIdentityEditorView: View {
         }
         .navigationTitle("acl.edit_group")
         .adaptiveNavigationBarTitleInline()
-        .formStyle(.grouped)
+        .adaptiveGroupedFormStyle()
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button {
@@ -846,7 +846,7 @@ private extension ACLProtocol {
             members: ["admin"]
         ))
     )
-    NavigationStack {
+    CompatNavigationStack {
         ACLSettingsView(acl: $acl)
     }
 }

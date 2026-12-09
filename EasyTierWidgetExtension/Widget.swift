@@ -141,19 +141,23 @@ struct VPNStatusWidgetView: View {
                     let text: LocalizedStringKey = entry.isConnected ? "vpn_disconnect" : "vpn_connect"
                     if #available(iOS 17.0, macOS 14.0, *) {
                         Button(text, intent: ToggleVPNConnectionIntent())
-                    } else {
+                    } else if #available(iOS 16.0, macOS 13.0, *) {
                         Button(text) {
                             Task {
                                 _ = try? await ToggleVPNConnectionIntent().perform()
                             }
                         }
+                    } else {
+                        // AppIntents and interactive widgets are iOS 16+; on
+                        // iOS 15 the widget only shows the state.
+                        Text(text)
                     }
                 }
                 .lineLimit(1)
                 .controlSize(family == .systemSmall ? .small : .regular)
                 .tint(entry.isConnected ? Color.red : Color.accentColor)
                 .buttonStyle(.borderedProminent)
-                .widgetAccentable()
+                .adaptiveWidgetAccentable()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -174,6 +178,7 @@ struct EasyTierStatusWidget: Widget {
     }
 }
 
+@available(iOS 16.0, macOS 14.0, *)
 struct ToggleVPNConnectionIntent: AppIntent {
     static let title: LocalizedStringResource = "toggle_vpn"
 
@@ -196,6 +201,16 @@ struct ToggleVPNConnectionIntent: AppIntent {
 }
 
 extension View {
+    /// `widgetAccentable()` requires iOS 16; no-op on iOS 15.
+    @ViewBuilder
+    func adaptiveWidgetAccentable() -> some View {
+        if #available(iOS 16.0, macOS 14.0, *) {
+            self.widgetAccentable()
+        } else {
+            self
+        }
+    }
+
     @ViewBuilder
     func widgetBackgroundStyle() -> some View {
         if #available(iOS 17.0, macOS 14.0, *) {

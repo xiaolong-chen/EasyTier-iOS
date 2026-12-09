@@ -36,7 +36,7 @@ struct NetworkEditView: View {
                 NavigationLink("port_forwards", value: EditPane.portForwards)
                 NavigationLink("acl.title", value: EditPane.acl)
             }
-            .scrollDismissesKeyboard(.immediately)
+            .adaptiveScrollDismissesKeyboardImmediately()
 #else
             Form {
                 basicSettings
@@ -46,7 +46,7 @@ struct NetworkEditView: View {
                 NavigationLink("port_forwards") { portForwardsSettings }
                 NavigationLink("acl.title") { ACLSettingsView(acl: $profile.acl) }
             }
-            .formStyle(.grouped)
+            .adaptiveGroupedFormStyle()
 #endif
         }
     }
@@ -77,7 +77,7 @@ struct NetworkEditView: View {
                 .ignoresSafeArea()
             }
         }
-        .scrollDismissesKeyboard(.immediately)
+        .adaptiveScrollDismissesKeyboardImmediately()
     }
 
     var basicSettings: some View {
@@ -374,8 +374,8 @@ struct NetworkEditView: View {
             }
         }
         .navigationTitle("advanced_settings")
-        .scrollDismissesKeyboard(.immediately)
-        .formStyle(.grouped)
+        .adaptiveScrollDismissesKeyboardImmediately()
+        .adaptiveGroupedFormStyle()
         .listEditingToolbar(
             isVisible: !profile.listenerURLs.isEmpty
                 || (profile.enableRelayNetworkWhitelist && !profile.relayNetworkWhitelist.isEmpty)
@@ -429,8 +429,8 @@ struct NetworkEditView: View {
             }
         }
         .navigationTitle("dns_settings")
-        .scrollDismissesKeyboard(.immediately)
-        .formStyle(.grouped)
+        .adaptiveScrollDismissesKeyboardImmediately()
+        .adaptiveGroupedFormStyle()
         .listEditingToolbar(
             isVisible: profile.enableOverrideDNS && !profile.overrideDNS.isEmpty
         )
@@ -474,11 +474,11 @@ struct NetworkEditView: View {
             }
         }
         .navigationTitle("route_settings")
-        .scrollDismissesKeyboard(.immediately)
+        .adaptiveScrollDismissesKeyboardImmediately()
         .sheet(isPresented: $showProxyCIDREditor) {
             proxyCIDREditor
         }
-        .formStyle(.grouped)
+        .adaptiveGroupedFormStyle()
         .listEditingToolbar(
             isVisible: !profile.proxyCIDRs.isEmpty
                 || !profile.exitNodes.isEmpty
@@ -548,8 +548,8 @@ struct NetworkEditView: View {
             })
         }
         .navigationTitle("port_forwards")
-        .scrollDismissesKeyboard(.immediately)
-        .formStyle(.grouped)
+        .adaptiveScrollDismissesKeyboardImmediately()
+        .adaptiveGroupedFormStyle()
         .listEditingToolbar(isVisible: !profile.portForwards.isEmpty)
     }
     
@@ -582,11 +582,11 @@ struct NetworkEditView: View {
                 }
             })
         }
-        .formStyle(.grouped)
+        .adaptiveGroupedFormStyle()
     }
     
     var proxyCIDREditor: some View {
-        NavigationStack {
+        CompatNavigationStack {
             Form {
                 Section("common_text.proxy_cidr") {
                     LabeledContent("cidr") {
@@ -602,7 +602,7 @@ struct NetworkEditView: View {
                     }
                 }
             }
-            .formStyle(.grouped)
+            .adaptiveGroupedFormStyle()
             .navigationTitle("common_text.edit_proxy_cidr")
             .adaptiveNavigationBarTitleInline()
             .toolbar {
@@ -652,7 +652,7 @@ struct PeerPublicKeyEditor: View {
     }
 
     var body: some View {
-        NavigationStack {
+        CompatNavigationStack {
             Form {
                 Section("initial_node") {
                     LabeledContent("URL") {
@@ -695,7 +695,7 @@ struct PeerPublicKeyEditor: View {
                     }
                 }
             }
-            .formStyle(.grouped)
+            .adaptiveGroupedFormStyle()
             .navigationTitle("set_peer_public_key")
             .adaptiveNavigationBarTitleInline()
             .toolbar {
@@ -734,7 +734,7 @@ struct PeerPublicKeyEditor: View {
 @available(iOS 17.0, macOS 14.0, *)
 #Preview("Network Edit Portrait") {
     @Previewable @State var profile = NetworkProfile()
-    NavigationStack {
+    CompatNavigationStack {
         NetworkEditView(profile: $profile)
     }
 }

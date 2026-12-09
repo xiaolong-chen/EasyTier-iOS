@@ -62,7 +62,7 @@ struct WebManagementEditView: View {
                 }
             }
         }
-        .formStyle(.grouped)
+        .adaptiveGroupedFormStyle()
         .onChange(of: server) { _ in onSave() }
         .onChange(of: hostname) { _ in onSave() }
         .alert("web_management.machine_id.reset_confirm_title", isPresented: $showResetMachineIDAlert) {

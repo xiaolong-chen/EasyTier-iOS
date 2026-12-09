@@ -81,3 +81,97 @@ extension ToolbarContent {
     }
 }
 
+// MARK: - iOS 15 compatibility shims
+
+/// `NavigationStack` with an iOS 15 `NavigationView` fallback.
+struct CompatNavigationStack<Content: View>: View {
+    private let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+#if os(iOS)
+        if #available(iOS 16.0, *) {
+            NavigationStack {
+                content
+            }
+        } else {
+            NavigationView {
+                content
+            }
+            .navigationViewStyle(.stack)
+        }
+#else
+        NavigationStack {
+            content
+        }
+#endif
+    }
+}
+
+/// Shadows `SwiftUI.LabeledContent` (iOS 16+) so existing call sites keep
+/// working on iOS 15. On iOS 16+ the system implementation is forwarded to;
+/// the iOS 15 fallback lays out a label/value row by hand.
+struct LabeledContent<Content: View>: View {
+    private let label: LocalizedStringKey
+    private let content: Content
+
+    init(_ label: LocalizedStringKey, @ViewBuilder content: () -> Content) {
+        self.label = label
+        self.content = content()
+    }
+
+    var body: some View {
+        if #available(iOS 16.0, macOS 13.0, *) {
+            SwiftUI.LabeledContent(label) {
+                content
+            }
+        } else {
+            HStack(alignment: .firstTextBaseline) {
+                Text(label)
+                Spacer(minLength: 8)
+                content
+                    .multilineTextAlignment(.trailing)
+            }
+        }
+    }
+}
+
+extension LabeledContent where Content == Text {
+    init<S: StringProtocol>(_ label: LocalizedStringKey, value: S) {
+        self.init(label) {
+            Text(String(value))
+        }
+    }
+}
+
+extension View {
+    @ViewBuilder
+    func adaptiveGroupedFormStyle() -> some View {
+#if os(iOS)
+        if #available(iOS 16.0, *) {
+            self.formStyle(.grouped)
+        } else {
+            self
+        }
+#else
+        self.formStyle(.grouped)
+#endif
+    }
+
+    @ViewBuilder
+    func adaptiveScrollDismissesKeyboardImmediately() -> some View {
+#if os(iOS)
+        if #available(iOS 16.0, *) {
+            self.scrollDismissesKeyboard(.immediately)
+        } else {
+            self
+        }
+#else
+        self
+#endif
+    }
+}
+

@@ -38,7 +38,13 @@ jobs:
           echo "PACKAGE_PATH=${RUNNER_TEMP}/package" >> "${GITHUB_ENV}"
           echo "EXPORT_PATH=${RUNNER_TEMP}/export" >> "${GITHUB_ENV}"
 
-          sudo xcode-select --switch /Applications/Xcode_27.2.app/Contents/Developer
+          if ls -d /Applications/Xcode_27*.app >/dev/null 2>&1; then
+            XCODE_APP="$(ls -d /Applications/Xcode_27*.app | tail -n 1)"
+            echo "Selecting installed Xcode 27: ${XCODE_APP}"
+            sudo xcode-select --switch "${XCODE_APP}/Contents/Developer"
+          else
+            echo "No Xcode 27 found; using runner default: $(xcode-select -p)"
+          fi
           xcodebuild -version
 
           rustup target add aarch64-apple-ios

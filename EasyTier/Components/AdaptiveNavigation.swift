@@ -47,7 +47,7 @@ extension View {
             return self.navigationDestination(item: item) { _ in
                 destination()
             }
-        } else {
+        } else if #available(iOS 16.0, macOS 13.0, *) {
             return self.navigationDestination(
                 isPresented: Binding(
                     get: { item.wrappedValue != nil },
@@ -59,6 +59,15 @@ extension View {
                 )
             ) {
                 destination()
+            }
+        } else {
+            // iOS 15 has no `navigationDestination`; present the detail as a
+            // sheet instead, mirroring EasyTier-iOS-Zero's compatibility path.
+            return self.sheet(item: item) { _ in
+                CompatNavigationStack {
+                    destination()
+                        .adaptiveNavigationBarTitleInline()
+                }
             }
         }
     }
