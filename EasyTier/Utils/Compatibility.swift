@@ -43,14 +43,22 @@ extension View {
 
     @ViewBuilder
     func adaptiveToolbarLabelStyle(padding: CGFloat) -> some View {
+#if compiler(>=6.3)
         if #available(iOS 27.1, macOS 27.1, *) {
             modifier(VerticalBarAwareLabelStyle(padding: padding))
         } else {
             self.labelStyle(.titleAndIcon).padding(padding)
         }
+#else
+        // The Xcode 27 SDK is out of reach on older toolchains; the iOS 27
+        // vertical-bar refinement is pure polish, so fall back to the plain
+        // title-and-icon style there.
+        self.labelStyle(.titleAndIcon).padding(padding)
+#endif
     }
 }
 
+#if compiler(>=6.3)
 @available(iOS 27.1, macOS 27.1, *)
 private struct VerticalBarAwareLabelStyle: ViewModifier {
     @Environment(\.toolbarVerticalEdge) private var toolbarVerticalEdge
@@ -64,17 +72,22 @@ private struct VerticalBarAwareLabelStyle: ViewModifier {
         }
     }
 }
+#endif
 
 extension ToolbarContent {
     /// Prefers placing the item in the vertical bar (e.g. on iPhone Duo) when one is present.
     @ToolbarContentBuilder
     func adaptiveVerticalPreferred() -> some ToolbarContent {
+#if compiler(>=6.3)
 #if os(iOS)
         if #available(iOS 27.1, *) {
             self.axisBehavior(.verticalPreferred)
         } else {
             self
         }
+#else
+        self
+#endif
 #else
         self
 #endif

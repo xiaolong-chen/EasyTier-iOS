@@ -84,6 +84,7 @@ private struct ColumnGutter: ViewModifier {
                 Color.clear.frame(width: extra)
             }
             .background {
+#if compiler(>=6.3)
                 if #available(iOS 27.1, macOS 27.1, *) {
                     GeometryReader { proxy in
                         let margins = proxy.contentMargins(for: .container, edges: edge == .leading ? .leading : .trailing)
@@ -93,6 +94,7 @@ private struct ColumnGutter: ViewModifier {
                         }
                     }
                 }
+#endif
             }
     }
 }
