@@ -615,6 +615,7 @@ struct StatItem: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
+#if compiler(>=6.2)
             if #available(iOS 26.0, macOS 26.0, *) {
                 Label(label, systemImage: icon)
                     .font(.caption)
@@ -630,6 +631,17 @@ struct StatItem: View {
                 .padding(.leading, 4)
                 .foregroundStyle(.secondary)
             }
+#else
+            // The iOS 26 SDK is unavailable on Xcode 16 runners.
+            HStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(.caption)
+                Text(label)
+                    .font(.caption)
+            }
+            .padding(.leading, 4)
+            .foregroundStyle(.secondary)
+#endif
             Text(value)
                 .font(.subheadline)
                 .fontWeight(.medium)

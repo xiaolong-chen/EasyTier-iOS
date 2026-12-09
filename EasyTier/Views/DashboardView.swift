@@ -511,8 +511,13 @@ struct DashboardView<Manager: NetworkExtensionManagerProtocol>: View {
                 TextField("config_name", text: $newNetworkInput)
                     .adaptiveNoTextInputAutocapitalization()
                 if #available(iOS 26.0, macOS 26.0, *) {
+                    #if compiler(>=6.2)
                     Button(role: .cancel) {}
                     Button("network.create", role: .confirm, action: createProfile)
+                    #else
+                    Button("common.cancel") {}
+                    Button("network.create", action: createProfile)
+                    #endif
                 } else {
                     Button("common.cancel") {}
                     Button("network.create", action: createProfile)
