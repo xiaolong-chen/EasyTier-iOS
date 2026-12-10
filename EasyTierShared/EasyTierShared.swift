@@ -1,4 +1,5 @@
 @preconcurrency import NetworkExtension
+import Foundation
 import os
 
 public let APP_BUNDLE_ID: String = "cn.easytier"
@@ -402,10 +403,55 @@ private func configureManagerForConnection(_ manager: NETunnelProviderManager, l
     }
 }
 
+/// Guards a continuation against being resumed twice. iOS 15 has been observed
+/// to invoke NEVPNManager completion handlers more than once, which aborts the
+/// process inside the compiler generated async thunk
+/// (`swift_continuation_throwingResume`, SIGSEGV), so the callback API is
+/// wrapped by hand instead.
+private final class OneShotResume: @unchecked Sendable {
+    private let lock = NSLock()
+    private var claimed = false
+
+    func claim() -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        if claimed { return false }
+        claimed = true
+        return true
+    }
+}
+
+/// Wraps `saveToPreferences` so the completion handler can only resume the
+/// continuation once. On iOS 15 the callback is delivered more than once in
+/// some states, and the compiler generated async thunk then aborts in
+/// `swift_continuation_throwingResume` (SIGSEGV).
+public func savePreferences(_ manager: NETunnelProviderManager, logger: Logger? = nil) async throws {
+    logger?.debug("saveToPreferences start")
+    let oneShot = OneShotResume()
+    try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+        manager.saveToPreferences { error in
+            guard oneShot.claim() else {
+                logger?.error("saveToPreferences completion invoked more than once; ignoring the extra call")
+                return
+            }
+            if let error {
+                logger?.error("saveToPreferences failed: \(String(describing: error), privacy: .public)")
+                continuation.resume(throwing: error)
+            } else {
+                logger?.debug("saveToPreferences finished")
+                continuation.resume()
+            }
+        }
+    }
+}
+
 public func connectWithManager(_ manager: NETunnelProviderManager, logger: Logger? = nil) async throws {
     configureManagerForConnection(manager, logger: logger)
-    try await manager.saveToPreferences()
+    logger?.debug("connect: saving tunnel preferences")
+    try await savePreferences(manager, logger: logger)
+    logger?.debug("connect: starting VPN tunnel")
     try manager.connection.startVPNTunnel()
+    logger?.debug("connect: startVPNTunnel returned")
 }
 
 public func connectWithManager(_ manager: NETunnelProviderManager, logger: Logger? = nil, completionHandler: (@Sendable ((any Error)?) -> Void)? = nil) {

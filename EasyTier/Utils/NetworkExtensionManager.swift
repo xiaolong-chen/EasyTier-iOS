@@ -143,6 +143,11 @@ class NetworkExtensionManager: NetworkExtensionManagerProtocol {
     static func install(for version: EasyTierCoreVersion = .current()) async throws -> NETunnelProviderManager {
         Self.logger.info("install(\(version.rawValue))")
         let manager = NETunnelProviderManager()
+        // Load before configuring: on iOS 15 saving a manager that was never
+        // loaded leaves NetworkExtension in a state where the save completion
+        // handler can abort the process (crash in
+        // swift_continuation_throwingResume).
+        try await manager.loadFromPreferences()
         manager.localizedDescription = version.localizedProfileDescription
         let tunnelProtocol = NETunnelProviderProtocol()
         tunnelProtocol.providerBundleIdentifier = version.providerBundleIdentifier
@@ -150,7 +155,7 @@ class NetworkExtensionManager: NetworkExtensionManagerProtocol {
         manager.protocolConfiguration = tunnelProtocol
         manager.isEnabled = true
         do {
-            try await manager.saveToPreferences()
+            try await savePreferences(manager, logger: Self.logger)
             return manager
         } catch {
             Self.logger.error("install() failed: \(String(describing: error))")
@@ -309,7 +314,7 @@ class NetworkExtensionManager: NetworkExtensionManagerProtocol {
         guard let manager else { return }
         manager.localizedDescription = name
         manager.protocolConfiguration?.serverAddress = server
-        try? await manager.saveToPreferences()
+        try? await savePreferences(manager, logger: Self.logger)
     }
     
     func fetchRunningInfo(_ callback: @escaping ((NetworkStatus) -> Void)) {
@@ -479,7 +484,7 @@ class NetworkExtensionManager: NetworkExtensionManagerProtocol {
             manager.onDemandRules = nil
         }
         manager.isOnDemandEnabled = enabled
-        try await manager.saveToPreferences()
+        try await savePreferences(manager, logger: Self.logger)
         isAlwaysOnEnabled = enabled
     }
 
@@ -499,7 +504,7 @@ class NetworkExtensionManager: NetworkExtensionManagerProtocol {
             if m.isOnDemandEnabled {
                 m.isOnDemandEnabled = false
                 m.onDemandRules = nil
-                try await m.saveToPreferences()
+                try await savePreferences(m, logger: Self.logger)
             }
         }
         let defaults = UserDefaults(suiteName: APP_GROUP_ID)

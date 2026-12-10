@@ -171,10 +171,22 @@ jobs:
           mkdir -p "${PACKAGE_PATH}/Payload" "${EXPORT_PATH}"
           cp -R "${APP_PATH}" "${PACKAGE_PATH}/Payload/EasyTier.app"
 
-          (
-            cd "${PACKAGE_PATH}"
-            /usr/bin/zip -qry "${EXPORT_PATH}/${IPA_NAME}" Payload
-          )
+          # Do NOT use /usr/bin/zip here. macOS zip adds directory entries and
+          # extra fields that make TrollStore abort (SIGABRT in an
+          # NSDateFormatter exception) while parsing the IPA on iOS 15.4.1.
+          # A plain deflate stream with forward slash paths installs fine.
+          python3 - "${PACKAGE_PATH}" "${EXPORT_PATH}/${IPA_NAME}" <<'PY'
+          import os
+          import sys
+          import zipfile
+
+          root, out = sys.argv[1], sys.argv[2]
+          with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
+              for base, _dirs, files in os.walk(root):
+                  for name in sorted(files):
+                      full = os.path.join(base, name)
+                      archive.write(full, os.path.relpath(full, root).replace(os.sep, "/"))
+          PY
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
