@@ -142,11 +142,8 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     }
     
     func notifyHostAppError(_ message: String) {
-        // Persist the latest error into shared defaults so the host app can read details
-        if let defaults = UserDefaults(suiteName: APP_GROUP_ID) {
-            defaults.set(message, forKey: "TunnelLastError")
-            defaults.synchronize()
-        }
+        // Persist the latest error into App Group (file + defaults) so the host app can read details
+        saveSharedTunnelLastError(message)
         // Wake the host app via Darwin notification
         postDarwinNotification("\(APP_BUNDLE_ID).error")
     }
@@ -507,6 +504,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     override func startTunnel(options: [String : NSObject]?, completionHandler: @escaping (Error?) -> Void) {
         logger.warning("startTunnel(): triggered")
         breadcrumb("startTunnel")
+        let inlineConfigData = options?["VPNConfig"] as? Data
         let completion = OneShotErrorCompletion(completionHandler)
         settingsQueue.async {
             self.tunnelGeneration &+= 1
@@ -521,9 +519,8 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
             self.pendingStartCompletion = .init(generation: generation, completion: completion)
             PacketTunnelProvider.current = self
 
-            let defaults = UserDefaults(suiteName: APP_GROUP_ID)
-            guard let configData = defaults?.data(forKey: "VPNConfig"),
-                  let options = try? JSONDecoder().decode(EasyTierOptions.self, from: configData) else {
+            guard let configData = inlineConfigData ?? loadSharedVPNConfigData(),
+                  let decodedOptions = try? JSONDecoder().decode(EasyTierOptions.self, from: configData) else {
                 let message = "options is nil"
                 logger.error("startTunnel() options is nil")
                 breadcrumb("startTunnel options nil")
@@ -531,10 +528,10 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
                 self.failStart(generation: generation, error: message, stopNetwork: false)
                 return
             }
-            breadcrumb("options decoded mode=\(options.mode.rawValue)")
-            initRustLogger(level: options.logLevel, maxSizeMB: options.logMaxSizeMB)
+            breadcrumb("options decoded mode=\(decodedOptions.mode.rawValue) source=\(inlineConfigData != nil ? "inline" : "shared")")
+            initRustLogger(level: decodedOptions.logLevel, maxSizeMB: decodedOptions.logMaxSizeMB)
             breadcrumb("rust logger initialized")
-            self.startConfiguredTunnel(options: options, generation: generation)
+            self.startConfiguredTunnel(options: decodedOptions, generation: generation)
         }
     }
     

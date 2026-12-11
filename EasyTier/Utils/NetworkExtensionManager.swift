@@ -50,7 +50,6 @@ class NetworkExtensionManager: NetworkExtensionManagerProtocol {
         case clearFailed(String)
         case exportFailed(String)
         case coreSwitchWhileActive
-        case stage(String)
 
         var errorDescription: String? {
             switch self {
@@ -64,8 +63,6 @@ class NetworkExtensionManager: NetworkExtensionManagerProtocol {
                 return message
             case .coreSwitchWhileActive:
                 return "disconnect before switching core version"
-            case .stage(let message):
-                return message
             }
         }
     }
@@ -250,86 +247,47 @@ class NetworkExtensionManager: NetworkExtensionManagerProtocol {
     }
     
     static func saveOptions(_ options: EasyTierOptions) {
-        // Save config to App Group for Widget use
-        let defaults = UserDefaults(suiteName: APP_GROUP_ID)
-        let previousOptions = defaults?.data(forKey: "VPNConfig").flatMap {
+        // Save config to App Group (file + defaults) for NE and Widget use
+        let previousOptions = loadSharedVPNConfigData().flatMap {
             try? JSONDecoder().decode(EasyTierOptions.self, from: $0)
         }
         if let configData = try? JSONEncoder().encode(options) {
             logger.debug("save options: \(configData.string ?? "nil")")
-            defaults?.set(configData, forKey: "VPNConfig")
-            defaults?.synchronize()
+            saveSharedVPNConfigData(configData)
             if previousOptions?.mode != options.mode || previousOptions?.ipv4 != options.ipv4 {
                 WidgetCenter.shared.reloadTimelines(ofKind: "\(APP_BUNDLE_ID).widget")
             }
         }
     }
     
-    static func statusDescription(_ status: NEVPNStatus) -> String {
-        switch status {
-        case .invalid: return "invalid"
-        case .disconnected: return "disconnected"
-        case .connecting: return "connecting"
-        case .connected: return "connected"
-        case .reasserting: return "reasserting"
-        case .disconnecting: return "disconnecting"
-        @unknown default: return "unknown(\(status.rawValue))"
-        }
-    }
-
-    static func errorDescription(_ error: Error) -> String {
-        let nsError = error as NSError
-        return "\(nsError.domain)#\(nsError.code) \(nsError.localizedDescription)"
-    }
-
     func connect() async throws {
-        var trace: [String] = []
-        trace.append("status=\(Self.statusDescription(status))")
         guard ![.connecting, .connected, .disconnecting, .reasserting].contains(status) else {
-            throw NEManagerError.stage("already \(Self.statusDescription(status))")
+            Self.logger.warning("connect() failed: in \(String(describing: self.status)) status")
+            return
         }
         guard !isLoading else {
-            throw NEManagerError.stage("tunnel manager still loading")
+            Self.logger.warning("connect() failed: not loaded")
+            return
         }
+        clearSharedTunnelLastError()
         if status == .invalid {
-            do {
-                let installed = try await NetworkExtensionManager.install(for: coreVersion)
-                trace.append("installed \(installed.localizedDescription)")
-            } catch {
-                throw NEManagerError.stage("install failed: \(Self.errorDescription(error)); \(trace.joined(separator: " > "))")
-            }
-            do {
-                try await load()
-                trace.append("loaded manager=\(manager != nil)")
-            } catch {
-                throw NEManagerError.stage("load failed: \(Self.errorDescription(error)); \(trace.joined(separator: " > "))")
-            }
+            _ = try await NetworkExtensionManager.install(for: coreVersion)
+            try await load()
         }
         guard let manager else {
-            throw NEManagerError.stage("no tunnel manager after load; \(trace.joined(separator: " > "))")
+            Self.logger.error("connect() failed: manager is nil")
+            return
         }
+
         do {
             try await connectWithManager(manager, logger: Self.logger)
-            trace.append("startVPNTunnel returned")
         } catch {
-            throw NEManagerError.stage("start failed: \(Self.errorDescription(error)); \(trace.joined(separator: " > "))")
+            Self.logger.error("connect() start vpn tunnel failed: \(String(describing: error))")
+            throw error
         }
         Self.logger.info("connect() started")
+        // Immediately sync widget state after initiating connection
         syncWidgetState()
-
-        var lastStatus = manager.connection.status
-        for _ in 0..<25 {
-            try? await Task.sleep(nanoseconds: 100_000_000)
-            lastStatus = manager.connection.status
-            if lastStatus == .connected || lastStatus == .disconnected || lastStatus == .invalid {
-                break
-            }
-        }
-        trace.append("final=\(Self.statusDescription(lastStatus))")
-        if lastStatus == .disconnected || lastStatus == .invalid {
-            let lastError = UserDefaults(suiteName: APP_GROUP_ID)?.string(forKey: "TunnelLastError")
-            throw NEManagerError.stage("provider exited immediately; \(trace.joined(separator: " > ")); lastError=\(lastError ?? "none")")
-        }
     }
 
     

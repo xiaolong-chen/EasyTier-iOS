@@ -7,6 +7,77 @@ public let APP_GROUP_ID: String = "group.cn.easytier"
 public let ICLOUD_CONTAINER_ID: String = "iCloud.cn.easytier"
 public let LOG_FILENAME: String = "easytier.log"
 public let BREADCRUMB_FILENAME: String = "ne-breadcrumbs.log"
+public let VPN_CONFIG_FILENAME: String = "vpn-config.json"
+public let TUNNEL_LAST_ERROR_FILENAME: String = "tunnel-last-error.txt"
+
+private func sharedAppGroupFileURL(_ filename: String) -> URL? {
+    FileManager.default
+        .containerURL(forSecurityApplicationGroupIdentifier: APP_GROUP_ID)?
+        .appendingPathComponent(filename)
+}
+
+/// Persists encoded `EasyTierOptions` to both a direct App Group file and
+/// `UserDefaults(suiteName:)`. On TrollStore first installs, `cfprefsd` may
+/// not share App Group `UserDefaults` across processes until a second
+/// registration, while direct file I/O in the App Group container works
+/// immediately.
+public func saveSharedVPNConfigData(_ data: Data) {
+    if let url = sharedAppGroupFileURL(VPN_CONFIG_FILENAME) {
+        try? data.write(to: url, options: .atomic)
+    }
+    if let defaults = UserDefaults(suiteName: APP_GROUP_ID) {
+        defaults.set(data, forKey: "VPNConfig")
+        defaults.synchronize()
+    }
+}
+
+public func loadSharedVPNConfigData() -> Data? {
+    if let url = sharedAppGroupFileURL(VPN_CONFIG_FILENAME),
+       let data = try? Data(contentsOf: url),
+       !data.isEmpty {
+        return data
+    }
+    return UserDefaults(suiteName: APP_GROUP_ID)?.data(forKey: "VPNConfig")
+}
+
+public func clearSharedVPNConfigData() {
+    if let url = sharedAppGroupFileURL(VPN_CONFIG_FILENAME) {
+        try? FileManager.default.removeItem(at: url)
+    }
+    if let defaults = UserDefaults(suiteName: APP_GROUP_ID) {
+        defaults.removeObject(forKey: "VPNConfig")
+        defaults.synchronize()
+    }
+}
+
+public func saveSharedTunnelLastError(_ message: String) {
+    if let url = sharedAppGroupFileURL(TUNNEL_LAST_ERROR_FILENAME) {
+        try? message.write(to: url, atomically: true, encoding: .utf8)
+    }
+    if let defaults = UserDefaults(suiteName: APP_GROUP_ID) {
+        defaults.set(message, forKey: "TunnelLastError")
+        defaults.synchronize()
+    }
+}
+
+public func loadSharedTunnelLastError() -> String? {
+    if let url = sharedAppGroupFileURL(TUNNEL_LAST_ERROR_FILENAME),
+       let text = try? String(contentsOf: url, encoding: .utf8),
+       !text.isEmpty {
+        return text
+    }
+    return UserDefaults(suiteName: APP_GROUP_ID)?.string(forKey: "TunnelLastError")
+}
+
+public func clearSharedTunnelLastError() {
+    if let url = sharedAppGroupFileURL(TUNNEL_LAST_ERROR_FILENAME) {
+        try? FileManager.default.removeItem(at: url)
+    }
+    if let defaults = UserDefaults(suiteName: APP_GROUP_ID) {
+        defaults.removeObject(forKey: "TunnelLastError")
+        defaults.synchronize()
+    }
+}
 
 public enum LogLevel: String, Codable, CaseIterable {
     case trace = "trace"
@@ -451,7 +522,11 @@ public func connectWithManager(_ manager: NETunnelProviderManager, logger: Logge
     logger?.debug("connect: saving tunnel preferences")
     try await savePreferences(manager, logger: logger)
     logger?.debug("connect: starting VPN tunnel")
-    try manager.connection.startVPNTunnel()
+    if let configData = loadSharedVPNConfigData() {
+        try manager.connection.startVPNTunnel(options: ["VPNConfig": configData as NSData])
+    } else {
+        try manager.connection.startVPNTunnel()
+    }
     logger?.debug("connect: startVPNTunnel returned")
 }
 
@@ -463,7 +538,11 @@ public func connectWithManager(_ manager: NETunnelProviderManager, logger: Logge
             return
         }
         do {
-            try manager.connection.startVPNTunnel()
+            if let configData = loadSharedVPNConfigData() {
+                try manager.connection.startVPNTunnel(options: ["VPNConfig": configData as NSData])
+            } else {
+                try manager.connection.startVPNTunnel()
+            }
         } catch {
             completionHandler?(error)
             return

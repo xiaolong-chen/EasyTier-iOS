@@ -49,8 +49,7 @@ struct VPNStatusProvider: TimelineProvider {
     }
     
     func getOptions() -> EasyTierOptions? {
-        let defaults = UserDefaults(suiteName: APP_GROUP_ID)
-        guard let configData = defaults?.data(forKey: "VPNConfig"),
+        guard let configData = loadSharedVPNConfigData(),
               let options = try? JSONDecoder().decode(EasyTierOptions.self, from: configData) else {
             return nil
         }

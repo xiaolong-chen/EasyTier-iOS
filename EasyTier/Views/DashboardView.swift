@@ -597,9 +597,8 @@ struct DashboardView<Manager: NetworkExtensionManagerProtocol>: View {
             }
             // Register Darwin notification observer for tunnel errors
             darwinObserver = DarwinNotificationObserver(name: "\(APP_BUNDLE_ID).error") {
-                // Read the latest error from shared App Group defaults
-                let defaults = UserDefaults(suiteName: APP_GROUP_ID)
-                if let msg = defaults?.string(forKey: "TunnelLastError") {
+                // Read the latest error from shared App Group storage
+                if let msg = loadSharedTunnelLastError() {
                     DispatchQueue.main.async {
                         dashboardLogger.error("core stopped: \(msg)")
                         self.errorMessage = .init(msg)

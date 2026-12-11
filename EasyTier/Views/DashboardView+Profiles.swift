@@ -112,8 +112,7 @@ extension DashboardView {
 
     @MainActor
     private func clearConnectionOptions() {
-        connectionDefaults?.removeObject(forKey: "VPNConfig")
-        connectionDefaults?.synchronize()
+        clearSharedVPNConfigData()
         WidgetCenter.shared.reloadTimelines(ofKind: "\(APP_BUNDLE_ID).widget")
     }
 
@@ -214,7 +213,8 @@ extension DashboardView {
                 try currentProfile.prepareForUse()
                 session.document.profile = currentProfile
                 let options: EasyTierOptions?
-                if saveOptions && connectionMode == .local && lastSelected == session.name {
+                let matchesSelection = (lastSelected == session.name || lastSelected == nil)
+                if saveOptions && connectionMode == .local && matchesSelection {
                     options = try NetworkExtensionManager.generateOptions(&session.document.profile)
                     currentProfile = session.document.profile
                 } else {
@@ -222,7 +222,8 @@ extension DashboardView {
                 }
                 try await session.save()
                 if let options, connectionMode == .local,
-                   lastSelected == session.name, selectedSession.session === session {
+                   (lastSelected == session.name || lastSelected == nil),
+                   selectedSession.session === session {
                     NetworkExtensionManager.saveOptions(options)
                 }
             } catch {
