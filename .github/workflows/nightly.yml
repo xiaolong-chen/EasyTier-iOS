@@ -44,8 +44,15 @@ jobs:
           echo "PACKAGE_PATH=${RUNNER_TEMP}/package" >> "${GITHUB_ENV}"
           echo "EXPORT_PATH=${RUNNER_TEMP}/export" >> "${GITHUB_ENV}"
 
-          if ls -d /Applications/Xcode_27*.app >/dev/null 2>&1; then
-            XCODE_APP="$(ls -d /Applications/Xcode_27*.app | tail -n 1)"
+          XCODE_APP=""
+          if [[ -d /Applications/Xcode_27.2.app ]]; then
+            XCODE_APP="/Applications/Xcode_27.2.app"
+          elif ls -d /Applications/Xcode_27.*.app >/dev/null 2>&1; then
+            XCODE_APP="$(ls -d /Applications/Xcode_27.*.app | sort -V | tail -n 1)"
+          elif [[ -d /Applications/Xcode_27.app ]]; then
+            XCODE_APP="/Applications/Xcode_27.app"
+          fi
+          if [[ -n "${XCODE_APP}" ]]; then
             echo "Selecting installed Xcode 27: ${XCODE_APP}"
             sudo xcode-select --switch "${XCODE_APP}/Contents/Developer"
             # Xcode 26+ compiles EasyTier/AppIcon.icon directly and conflicts with
