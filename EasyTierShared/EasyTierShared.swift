@@ -6,6 +6,7 @@ public let APP_BUNDLE_ID: String = "cn.easytier"
 public let APP_GROUP_ID: String = "group.cn.easytier"
 public let ICLOUD_CONTAINER_ID: String = "iCloud.cn.easytier"
 public let LOG_FILENAME: String = "easytier.log"
+public let BREADCRUMB_FILENAME: String = "ne-breadcrumbs.log"
 
 public enum LogLevel: String, Codable, CaseIterable {
     case trace = "trace"

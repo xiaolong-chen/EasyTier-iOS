@@ -19,6 +19,7 @@ struct LogView<Manager: NetworkExtensionManagerProtocol>: View {
     @State private var isExportPresented = false
 #endif
     @State private var exportErrorMessage: TextItem?
+    @State private var breadcrumbLines: [String] = []
     
     var body: some View {
         CompatNavigationStack {
@@ -31,6 +32,16 @@ struct LogView<Manager: NetworkExtensionManagerProtocol>: View {
                                 Text(line.text)
                                     .font(.system(.footnote, design: .monospaced))
                                     .textSelection(.enabled)
+                            }
+                            if !breadcrumbLines.isEmpty {
+                                Text("— NE breadcrumbs —")
+                                    .font(.system(.footnote, design: .monospaced))
+                                    .foregroundColor(.secondary)
+                                ForEach(Array(breadcrumbLines.enumerated()), id: \.offset) { _, line in
+                                    Text(line)
+                                        .font(.system(.footnote, design: .monospaced))
+                                        .textSelection(.enabled)
+                                }
                             }
                             Text("").id(bottomID)
                         }
@@ -83,6 +94,10 @@ struct LogView<Manager: NetworkExtensionManagerProtocol>: View {
             if !tailer.isWatching {
                 tailer.startWatching(appGroupID: APP_GROUP_ID, filename: LOG_FILENAME, fromStart: true)
             }
+            loadBreadcrumbs()
+        }
+        .onChange(of: manager.status) { _ in
+            loadBreadcrumbs()
         }
         .onDisappear {
             tailer.stop()
@@ -115,6 +130,17 @@ struct LogView<Manager: NetworkExtensionManagerProtocol>: View {
             }
         }
 #endif
+    }
+
+    private func loadBreadcrumbs() {
+        guard let url = FileManager.default
+            .containerURL(forSecurityApplicationGroupIdentifier: APP_GROUP_ID)?
+            .appendingPathComponent(BREADCRUMB_FILENAME),
+              let text = try? String(contentsOf: url, encoding: .utf8) else {
+            breadcrumbLines = []
+            return
+        }
+        breadcrumbLines = Array(text.split(separator: "\n").suffix(60).map(String.init))
     }
 
     private func presentExport() {

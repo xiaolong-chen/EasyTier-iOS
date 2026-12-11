@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: GitHub-hosted runner label (macOS arm64 capacity is flaky, Intel avoids it)
+        description: GitHub-hosted runner label (default xcode-27 for arm64 16KB page codesign; fallback macos-15)
         required: false
-        default: macos-15-intel
+        default: xcode-27
         type: string
 
 permissions:
@@ -28,7 +28,7 @@ env:
 jobs:
   build-and-release:
     name: Build and publish TrollStore IPA
-    runs-on: ${{ github.event.inputs.runner || 'macos-15-intel' }}
+    runs-on: ${{ github.event.inputs.runner || 'xcode-27' }}
     timeout-minutes: 90
 
     steps:
@@ -48,6 +48,9 @@ jobs:
             XCODE_APP="$(ls -d /Applications/Xcode_27*.app | tail -n 1)"
             echo "Selecting installed Xcode 27: ${XCODE_APP}"
             sudo xcode-select --switch "${XCODE_APP}/Contents/Developer"
+            # Xcode 26+ compiles EasyTier/AppIcon.icon directly and conflicts with
+            # the classic AppIcon.appiconset added for Xcode 16.
+            rm -rf EasyTier/Assets.xcassets/AppIcon.appiconset
           else
             echo "No Xcode 27 found; using runner default: $(xcode-select -p)"
           fi
@@ -60,6 +63,18 @@ jobs:
 
           rustc --version
           protoc --version
+
+      - name: Cache Rust build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            Core/target
+            CorePreview/target
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-ios15-${{ hashFiles('Core/Cargo.lock', 'CorePreview/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-cargo-ios15-
 
       - name: Archive unsigned Release build
         shell: bash
@@ -161,6 +176,15 @@ jobs:
             --generate-entitlement-der \
             --entitlements "${APP_ENTITLEMENTS}" \
             "${APP_PATH}"
+
+          echo "== Verify MinimumOSVersion, weak AppIntents, and codesign page size =="
+          for bundle in "${APP_PATH}" "${TUNNEL_PATH}" "${TUNNEL_PREVIEW_PATH}" "${WIDGET_PATH}"; do
+            echo "-- ${bundle}"
+            /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "${bundle}/Info.plist"
+            codesign -dvv "${bundle}" 2>&1 | grep -E 'Identifier=|Page size=|CodeDirectory|Format=' || true
+          done
+          otool -l "${APP_PATH}/EasyTier" | grep -A2 -i appintents || true
+          otool -l "${WIDGET_PATH}/EasyTierWidgetExtension" | grep -A2 -i appintents || true
 
       - name: Package TrollStore IPA
         shell: bash

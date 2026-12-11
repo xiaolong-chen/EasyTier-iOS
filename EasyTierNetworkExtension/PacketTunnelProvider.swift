@@ -120,6 +120,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     }
 
     private func failStart(generation: UInt64, error: Error, stopNetwork: Bool) {
+        breadcrumb("failStart: \(error.localizedDescription)")
         guard activeTunnelGeneration == generation else {
             completeStart(generation: generation, error: error)
             return
@@ -344,6 +345,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
     }
 
     private func failSession(_ error: Error) {
+        breadcrumb("failSession: \(error.localizedDescription)")
         guard let tunnelSession, tunnelSession.phase != .failed,
               let generation = activeTunnelGeneration else { return }
         self.tunnelSession?.fail()
@@ -399,6 +401,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
                         return
                     }
                     if event.event == "run", stillCurrent, error == nil {
+                        breadcrumb("completeStart success")
                         self.completeStart(generation: tunnelGeneration, error: nil)
                     }
                     if self.tunnelSession?.options.mode == .web {
@@ -445,6 +448,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
                 }
             }
         }
+        breadcrumb("startConfiguredTunnel result=\(result)")
         guard result == 0 else {
             failStart(generation: generation,
                 error: extractRustString(errPtr) ?? "cannot start tunnel", stopNetwork: false)
@@ -495,8 +499,14 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
 
     }
 
+    override init() {
+        super.init()
+        breadcrumb("provider init")
+    }
+
     override func startTunnel(options: [String : NSObject]?, completionHandler: @escaping (Error?) -> Void) {
         logger.warning("startTunnel(): triggered")
+        breadcrumb("startTunnel")
         let completion = OneShotErrorCompletion(completionHandler)
         settingsQueue.async {
             self.tunnelGeneration &+= 1
@@ -516,17 +526,21 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
                   let options = try? JSONDecoder().decode(EasyTierOptions.self, from: configData) else {
                 let message = "options is nil"
                 logger.error("startTunnel() options is nil")
+                breadcrumb("startTunnel options nil")
                 self.notifyHostAppError(message)
                 self.failStart(generation: generation, error: message, stopNetwork: false)
                 return
             }
+            breadcrumb("options decoded mode=\(options.mode.rawValue)")
             initRustLogger(level: options.logLevel, maxSizeMB: options.logMaxSizeMB)
+            breadcrumb("rust logger initialized")
             self.startConfiguredTunnel(options: options, generation: generation)
         }
     }
     
     override func stopTunnel(with reason: NEProviderStopReason, completionHandler: @escaping () -> Void) {
         logger.warning("stopTunnel(): triggered")
+        breadcrumb("stopTunnel reason=\(reason.rawValue)")
         settingsQueue.async {
             self.tunnelGeneration &+= 1
             self.activeTunnelGeneration = nil
