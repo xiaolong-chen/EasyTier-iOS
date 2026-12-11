@@ -16,7 +16,7 @@
 
 ### 安装方式（TrollStore）
 
-1. 前往本仓库 [Releases](https://github.com/xiaolong-chen/EasyTier-iOS15-TrollStore/releases) 下载 `EasyTier-nightly-trollstore.ipa`（由 GitHub Actions 自动编译发布，含完整 Network Extension 与 App Group ad-hoc 签名权限）。
+1. 前往本仓库 [Releases](https://github.com/xiaolong-chen/EasyTier-iOS15-TrollStore/releases) 下载 `Latest` 正式版 `.ipa`（由 GitHub Actions 自动编译，含完整 Network Extension 与 App Group ad-hoc 签名权限；`nightly` 为每次提交自动更新的预发布测试版）。
 2. 通过 **TrollStore** 导入并安装（无需越狱，无需付费苹果开发者证书，无 7 天掉签限制）。
 3. 打开 EasyTier，新建/导入配置（或使用 Web 管理模式），允许系统添加 VPN 配置后即可直接连接。
 

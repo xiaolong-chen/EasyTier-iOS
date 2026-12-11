@@ -16,7 +16,7 @@
 
 ### Installation (TrollStore)
 
-1. Download `EasyTier-nightly-trollstore.ipa` from [Releases](https://github.com/xiaolong-chen/EasyTier-iOS15-TrollStore/releases).
+1. Download the `Latest` release `.ipa` from [Releases](https://github.com/xiaolong-chen/EasyTier-iOS15-TrollStore/releases) (or use the `nightly` pre-release for the latest automated CI build).
 2. Share/open the `.ipa` with **TrollStore** and tap **Install** (no jailbreak and no paid Apple Developer account required).
 3. Open EasyTier, add or import your network config (or connect via Web Management), allow the VPN configuration prompt, and connect.
 
